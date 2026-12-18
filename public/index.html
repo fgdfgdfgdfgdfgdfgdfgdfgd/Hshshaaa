@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pitch Duel</title>
+<meta name="claude:search" content="A 2D top-down physics football game in the style of HaxBall. Play 1v1 to 4v4 against AI at six difficulty levels on four arenas, or practice alone. Keyboard and touch controls, saved stats and settings.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f6;--panel:#fff;--ink:#101a2e;--mute:#586a8a;--line:rgba(16,26,46,.14);--acc:#ffb81c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1322;--panel:#15223b;--ink:#eef3ff;--mute:#8fa0c0;--line:rgba(255,255,255,.14)}}
+:root[data-theme="dark"]{--bg:#0a1322;--panel:#15223b;--ink:#eef3ff;--mute:#8fa0c0;--line:rgba(255,255,255,.14)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+*{box-sizing:border-box}
+body{position:relative;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.scr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.scr.on{display:flex;animation:in .25s}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#game.on{display:block;padding:0;overflow:hidden;animation:none}
+.col{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;margin:auto}
+.logo{font-size:44px;font-weight:900;letter-spacing:-1.5px;line-height:1}.logo b{color:var(--acc);-webkit-text-stroke:1px rgba(0,0,0,.15)}
+h2{margin:0 0 4px;font-size:26px}.sub,.hint{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
+.btn{width:100%;padding:14px 16px;border:0;border-radius:14px;font-family:inherit;font-size:17px;font-weight:700;background:var(--panel);color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.16),inset 0 0 0 1px var(--line);cursor:pointer;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.07);transform:translateY(-1px)}.btn:active{transform:scale(.97)}.btn:focus-visible{outline:3px solid var(--acc)}
+.btn.pri{background:var(--acc);color:#2a1a00}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;padding:10px 12px;background:var(--panel);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+select,input{background:transparent;color:var(--ink);font:inherit;border:0;text-align:right;max-width:55%}input[type=range]{width:50%}
+.big{font-size:40px;font-weight:900}.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid div{background:var(--panel);border-radius:12px;padding:10px;box-shadow:inset 0 0 0 1px var(--line)}.grid b{display:block;font-size:24px}.grid span{color:var(--mute);font-size:13px}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:6px 16px;border-radius:14px;background:rgba(8,14,28,.74);color:#fff;font-weight:800;pointer-events:none}
+#hud .sc{display:flex;align-items:center;gap:10px}#hud .sc span{font-size:24px}#clk{font-size:15px!important;opacity:.85;min-width:44px;text-align:center}
+.t{font-size:12px;letter-spacing:1px}.r{color:#ff8592}.b{color:#86bfff}
+#pb{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:0;background:rgba(8,14,28,.74);color:#fff;font-size:16px}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#fff;font-weight:900;font-size:min(13vw,80px);text-shadow:0 4px 24px rgba(0,0,0,.6);text-align:center;white-space:pre}
+#msg span{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.3);opacity:0}}
+#ko{position:absolute;top:58px;left:50%;transform:translateX(-50%);color:#fff;font-size:12px;font-weight:800;letter-spacing:2px;text-shadow:0 2px 8px #000;white-space:nowrap}
+#ctl,#rot{display:none}
+@media (pointer:coarse){body[data-s=game] #ctl{display:block}}
+@media (orientation:portrait) and (pointer:coarse){body[data-s=game] #rot{display:block;position:absolute;top:84px;width:100%;text-align:center;color:#fff;font-size:13px;text-shadow:0 2px 8px #000}}
+#joy{position:absolute;left:18px;bottom:18px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:rgba(255,255,255,.65);pointer-events:none}
+#kb{position:absolute;right:22px;bottom:28px;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;touch-action:none}#kb.on{background:rgba(255,255,255,.42)}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(5,10,20,.74);color:#fff}.ov.on{display:flex}.ov .btn{width:240px}
+.ov h2{font-size:42px;margin:0}.ov p{margin:0 0 8px;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tm{background:var(--panel);border-radius:12px;padding:10px;min-height:96px;box-shadow:inset 0 0 0 1px var(--line)}.tm h3{margin:0 0 6px;font-size:13px;letter-spacing:1px}.tm p{margin:2px 0;font-size:15px;font-weight:600}.code{font-size:44px;font-weight:900;letter-spacing:8px;text-align:center}input{-webkit-user-select:text;user-select:text}
+</style></head><body data-s="menu">
+<div id="menu" class="scr on"><div class="col">
+<div class="logo">PITCH<b>DUEL</b></div><p class="sub">Top-down physics football. Dribble, kick, score.</p>
+<button class="btn pri" data-go="quick">Quick match</button>
+<button class="btn" data-go="setup">Play against AI</button>
+<button class="btn" data-go="online">Play online</button>
+<button class="btn" data-go="practice">Practice</button>
+<button class="btn" data-go="stats">Statistics</button>
+<button class="btn" data-go="settings">Settings</button>
+<p class="hint">Move with WASD or arrows, kick with Space, pause with Esc. On touch, use the joystick and the kick button. Landscape fits the pitch best.</p></div></div>
+<div id="setup" class="scr"><div class="col"><h2>Match setup</h2>
+<label>Team size<select id="n"><option value="1">1 v 1</option><option value="2" selected>2 v 2</option><option value="3">3 v 3</option><option value="4">4 v 4</option></select></label>
+<label>Difficulty<select id="df"></select></label><label>Arena<select id="ar"></select></label>
+<label>Duration<select id="du"><option value="1">1 min</option><option value="2">2 min</option><option value="3" selected>3 min</option><option value="5">5 min</option></select></label>
+<button class="btn pri" data-go="play">Kick off</button><button class="btn" data-go="menu">Back</button></div></div>
+<div id="settings" class="scr"><div class="col"><h2>Settings</h2>
+<label>Player name<input type="text" data-k="name" maxlength="12"></label>
+<label>Volume<input type="range" data-k="vol" min="0" max="1" step=".05"></label>
+<label>Joystick size<input type="range" data-k="joy" min="80" max="170" step="5"></label>
+<label>Camera<select data-k="cam"><option value="0">Fit arena</option><option value="1">Follow ball</option></select></label>
+<label>Graphics<select data-k="fx"><option value="1">High</option><option value="0">Low</option></select></label>
+<label>FPS limit<select data-k="fps"><option value="30">30</option><option value="60">60</option><option value="0">Unlimited</option></select></label>
+<button class="btn" data-go="menu">Back</button></div></div>
+<div id="stats" class="scr"><div class="col"><h2>Statistics</h2><div id="stv"></div><button class="btn" data-go="menu">Back</button></div></div>
+<div id="online" class="scr"><div class="col"><h2>Play online</h2>
+<p class="sub">Create a room and share the code with friends, or enter a friend's code. Change your name in Settings.</p>
+<button class="btn pri" id="mk">Create room</button>
+<label>Room code<input id="jc" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label>
+<button class="btn" id="jn">Join room</button><p class="hint" id="ostat"></p>
+<button class="btn" data-go="menu">Back</button></div></div>
+<div id="lobby" class="scr"><div class="col"><h2>Room</h2><div class="code" id="code">----</div><p class="sub">Share this code with your friends.</p>
+<div class="two"><div class="tm"><h3 style="color:#ff4d5e">RED</h3><div id="t0"></div></div><div class="tm"><h3 style="color:#4da3ff">BLUE</h3><div id="t1"></div></div></div>
+<div class="two"><button class="btn" id="j0">Join Red</button><button class="btn" id="j1">Join Blue</button></div>
+<label>Arena<select id="ar2"></select></label>
+<label>Duration<select id="du2"><option value="1">1 min</option><option value="2">2 min</option><option value="3">3 min</option><option value="5">5 min</option></select></label>
+<button class="btn pri" id="kick">Kick off</button><p class="hint" id="lstat"></p>
+<button class="btn" id="lv">Leave room</button></div></div>
+<div id="game" class="scr"><canvas id="cv"></canvas>
+<div id="hud"><span class="t r">RED</span><div class="sc"><span id="s0">0</span><span id="clk">0:00</span><span id="s1">0</span></div><span class="t b">BLUE</span></div>
+<div id="ko"></div><div id="rot">Rotate your phone for a bigger pitch</div><button id="pb" data-go="pause" aria-label="Pause">II</button><div id="msg"></div>
+<div id="ctl"><div id="joy"><div id="knob"></div></div><div id="kb">KICK</div></div>
+<div id="pause" class="ov"><h2>Paused</h2><button class="btn pri" data-go="pause">Resume</button><button class="btn" data-go="quit">Quit to menu</button></div>
+<div id="res" class="ov"><h2 id="rt"></h2><p id="rs"></p><button class="btn pri" data-go="rematch">Rematch</button><button class="btn" data-go="quit">Menu</button></div></div>
+<script src="game.js"></script>
+<script src="multiplayer.js"></script></body></html>
+
